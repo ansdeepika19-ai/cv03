@@ -1,0 +1,275 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Election Results Declaration – View official results and winner.">
+  <title>Results – CampusVote</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/green_theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark_mode.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}">
+  <style>
+    /* ── Per-position section divider ─────────────────────── */
+    .position-section {
+      margin-bottom: 52px;
+    }
+    .position-heading {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      animation: rUp .5s ease both;
+    }
+    .position-heading-label {
+      font-size: .65rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #60a5fa;
+      background: rgba(96,165,250,.1);
+      border: 1px solid rgba(96,165,250,.2);
+      padding: 5px 16px;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+    .position-heading-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(96,165,250,.2), transparent);
+      border-radius: 1px;
+    }
+    /* Winner badge variant that includes position name */
+    .whc-winner-badge-pos {
+      display: inline-block;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f59e0b;
+      background: linear-gradient(135deg, rgba(253,230,138,.3), rgba(251,191,36,.15));
+      border: 1px solid rgba(253,230,138,.45);
+      padding: 4px 14px;
+      border-radius: 100px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(253,230,138,.15);
+    }
+  </style>
+</head>
+<body class="gt-body results-body">
+
+<div class="gt-bg-mesh"></div>
+
+<!-- Soft confetti decoration -->
+<div class="results-confetti-bg" aria-hidden="true">
+  <div class="conf-dot cd1"></div><div class="conf-dot cd2"></div><div class="conf-dot cd3"></div>
+  <div class="conf-dot cd4"></div><div class="conf-dot cd5"></div><div class="conf-dot cd6"></div>
+  <div class="conf-dot cd7"></div><div class="conf-dot cd8"></div><div class="conf-dot cd9"></div>
+  <div class="conf-dot cd10"></div><div class="conf-dot cd11"></div><div class="conf-dot cd12"></div>
+  <div class="conf-sq cs1"></div><div class="conf-sq cs2"></div><div class="conf-sq cs3"></div>
+  <div class="conf-sq cs4"></div><div class="conf-sq cs5"></div><div class="conf-sq cs6"></div>
+  <div class="conf-tri ct1"></div><div class="conf-tri ct2"></div>
+</div>
+
+<nav class="navbar gt-nav" id="mainNav">
+  <a href="/" class="navbar-logo gt-logo" id="resultsLogoLink">🗳️ CampusVote</a>
+  <div class="navbar-links">
+    {% if session.role == 'admin' %}
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline gt-btn-outline btn-sm" id="backAdminBtn">Dashboard</a>
+    {% else %}
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline gt-btn-outline btn-sm" id="backStudentBtn">Dashboard</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="btn btn-outline gt-btn-outline btn-sm" id="resultsLogoutBtn">Logout</a>
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages">
+  {% for category, message in messages %}
+  <div class="flash-msg {{ category }}">{{ message }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main class="dashboard gt-dashboard">
+
+  <!-- ═══ Header ═══ -->
+  <div class="results-header">
+    <div class="rh-tag">Results Declaration</div>
+    <h1>The <span>Results</span> are Out!</h1>
+    <p class="rh-subtitle">Celebrating the voice of our campus ✨</p>
+  </div>
+
+  {% if positions %}
+
+    {# ── Iterate each position independently ── #}
+    {% for position, data in positions.items() %}
+      {% set candidates   = data.candidates %}
+      {% set pos_total    = data.total_votes %}
+      {% set winner       = candidates[0] %}
+      {% set pos_max      = winner.vote_count if winner.vote_count > 0 else 1 %}
+
+      <div class="position-section">
+
+        <!-- Position heading pill -->
+        <div class="position-heading">
+          <span class="position-heading-label">{{ position }}</span>
+          <div class="position-heading-line"></div>
+        </div>
+
+        <!-- ═══ Winner Hero Card ═══ -->
+        {% if winner.vote_count > 0 %}
+        <div class="winner-hero-card" id="winnerHeroCard_{{ loop.index }}">
+
+          <!-- Inner Card Confetti -->
+          <div class="whc-inner-conf" aria-hidden="true">
+            <div class="conf-dot ic1"></div><div class="conf-dot ic2"></div>
+            <div class="conf-dot ic3"></div><div class="conf-dot ic4"></div>
+            <div class="conf-sq ic5"></div><div class="conf-sq ic6"></div>
+            <div class="conf-tri ic7"></div><div class="conf-tri ic8"></div>
+          </div>
+
+          <!-- LEFT: Avatar with crown, laurel, pedestal -->
+          <div class="whc-left">
+            <div class="whc-crown">
+              <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 28H32V31C32 31.55 31.55 32 31 32H5C4.45 32 4 31.55 4 31V28Z" fill="#d9af3e" opacity=".4"/>
+                <path d="M4 28L8 12L14 20L18 8L22 20L28 12L32 28H4Z" fill="url(#cG{{ loop.index }})" stroke="#d9af3e" stroke-width=".5" stroke-linejoin="round" opacity=".85"/>
+                <circle cx="8" cy="11" r="2" fill="#f0d78c"/><circle cx="18" cy="7" r="2.5" fill="#d9af3e"/><circle cx="28" cy="11" r="2" fill="#f0d78c"/>
+                <defs>
+                  <linearGradient id="cG{{ loop.index }}" x1="4" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fde68a"/><stop offset=".5" stop-color="#d9af3e"/><stop offset="1" stop-color="#fbbf24"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <div class="whc-avatar-ring">
+              {% if winner.photo and winner.photo != 'default.png' %}
+                <img src="{{ url_for('static', filename='uploads/' + winner.photo) }}" alt="{{ winner.name }}" class="whc-avatar">
+              {% else %}
+                <div class="whc-avatar-placeholder">{{ winner.name[0]|upper }}</div>
+              {% endif %}
+
+              <svg class="whc-laurel" viewBox="0 0 145 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="30" cy="100" rx="7" ry="16" transform="rotate(30 30 100)" fill="#d9af3e" opacity=".28"/>
+                <ellipse cx="25" cy="86" rx="6" ry="15" transform="rotate(20 25 86)" fill="#d9af3e" opacity=".25"/>
+                <ellipse cx="24" cy="70" rx="6" ry="14" transform="rotate(10 24 70)" fill="#d9af3e" opacity=".22"/>
+                <ellipse cx="27" cy="56" rx="5" ry="12" transform="rotate(0 27 56)" fill="#d9af3e" opacity=".2"/>
+                <ellipse cx="33" cy="43" rx="5" ry="11" transform="rotate(-10 33 43)" fill="#d9af3e" opacity=".17"/>
+                <ellipse cx="40" cy="33" rx="4" ry="10" transform="rotate(-20 40 33)" fill="#d9af3e" opacity=".14"/>
+                <ellipse cx="115" cy="100" rx="7" ry="16" transform="rotate(-30 115 100)" fill="#d9af3e" opacity=".28"/>
+                <ellipse cx="120" cy="86" rx="6" ry="15" transform="rotate(-20 120 86)" fill="#d9af3e" opacity=".25"/>
+                <ellipse cx="121" cy="70" rx="6" ry="14" transform="rotate(-10 121 70)" fill="#d9af3e" opacity=".22"/>
+                <ellipse cx="118" cy="56" rx="5" ry="12" transform="rotate(0 118 56)" fill="#d9af3e" opacity=".2"/>
+                <ellipse cx="112" cy="43" rx="5" ry="11" transform="rotate(10 112 43)" fill="#d9af3e" opacity=".17"/>
+                <ellipse cx="105" cy="33" rx="4" ry="10" transform="rotate(20 105 33)" fill="#d9af3e" opacity=".14"/>
+                <path d="M66 112 Q72.5 118 72.5 125 Q72.5 118 79 112" stroke="#d9af3e" stroke-width="2" fill="none" opacity=".2"/>
+                <circle cx="72.5" cy="112" r="3.5" fill="#d9af3e" opacity=".2"/>
+              </svg>
+            </div>
+
+            <div class="whc-pedestal"></div>
+          </div>
+
+          <!-- RIGHT: Winner info -->
+          <div class="whc-right">
+            <div class="whc-winner-badge-pos">🏆 Winner — {{ position }}</div>
+            <h2 class="whc-name">{{ winner.name }}</h2>
+            <p class="whc-dept">{{ winner.department }}</p>
+
+            <div class="whc-stats">
+              <div class="whc-stat-card">
+                <div class="whc-stat-icon votes-icon">🗳️</div>
+                <div>
+                  <div class="whc-stat-val">{{ winner.vote_count }}</div>
+                  <div class="whc-stat-label">Total Votes</div>
+                </div>
+              </div>
+              <div class="whc-stat-card">
+                <div class="whc-stat-icon pct-icon">📊</div>
+                <div>
+                  <div class="whc-stat-val">{{ ((winner.vote_count / pos_total * 100)|round(1)) if pos_total > 0 else 0 }}%</div>
+                  <div class="whc-stat-label">Percentage</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Congratulations pill -->
+        <div class="whc-congrats">
+          <p>Congratulations <span>{{ winner.name }}</span> 🎉</p>
+        </div>
+        {% endif %}
+
+        <!-- ═══ Candidates for this position ═══ -->
+        <div class="results-section-title" style="margin-top: 28px;">
+          {{ position }} Candidates
+        </div>
+
+        <div class="candidate-results-list">
+          {% for c in candidates %}
+          <div class="candidate-result-card {{ 'is-winner' if loop.first and c.vote_count > 0 else '' }}">
+            <div class="crc-rank">{{ loop.index }}</div>
+            {% if c.photo and c.photo != 'default.png' %}
+              <img src="{{ url_for('static', filename='uploads/' + c.photo) }}" alt="{{ c.name }}" class="crc-avatar">
+            {% else %}
+              <div class="crc-avatar-placeholder">{{ c.name[0]|upper }}</div>
+            {% endif %}
+            <div class="crc-info">
+              <div class="crc-name-row">
+                <h3 class="crc-name">{{ c.name }}</h3>
+                {% if loop.first and c.vote_count > 0 %}
+                <span class="crc-winner-tag">Winner</span>
+                {% endif %}
+              </div>
+              <p class="crc-dept">{{ c.department }}</p>
+              <div class="crc-progress-track">
+                <div class="crc-progress-fill" data-width="{{ (c.vote_count / pos_max * 100)|int if pos_max > 0 else 0 }}%"></div>
+              </div>
+            </div>
+            <div class="crc-stats">
+              <div class="crc-votes">{{ c.vote_count }}</div>
+              <div class="crc-pct">{{ ((c.vote_count / pos_total * 100)|round(1)) if pos_total > 0 else 0 }}%</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>{# end position-section #}
+    {% endfor %}
+
+    <!-- ═══ Footer ═══ -->
+    <div class="results-footer-card">
+      <p>Thank you to all the students who participated.<br>Every vote counts, every voice matters. 💙</p>
+    </div>
+
+  {% else %}
+    <div class="results-empty" id="noResultsMsg">
+      <p>No candidates found for this election.</p>
+    </div>
+  {% endif %}
+</main>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const fills = document.querySelectorAll('.crc-progress-fill');
+    if (fills.length) {
+      setTimeout(() => {
+        fills.forEach(f => { f.style.width = f.dataset.width || '0%'; });
+      }, 500);
+    }
+  });
+</script>
+<script src="{{ url_for('static', filename='js/dark_mode.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+</body>
+</html>
